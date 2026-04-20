@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HSK Typing Tool</title>
+  <meta name="theme-color" content="#2563eb" />
+  <style>
+    :root {
+      --bg: #eef3fb;
+      --card: rgba(255,255,255,.82);
+      --line: rgba(15,23,42,.08);
+      --text: #122033;
+      --muted: #68758a;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --shadow: 0 18px 50px rgba(15,23,42,.08);
+      --radius: 26px;
+      --accent: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      --accent-solid: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(37,99,235,.14), transparent 26%),
+        radial-gradient(circle at top right, rgba(124,58,237,.12), transparent 24%),
+        linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+    }
+    body {
+      padding: max(16px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+    }
+    .app { width: min(1120px, 100%); }
+    .hero, .section { background: var(--card); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.7); box-shadow: var(--shadow); border-radius: 30px; }
+    .hero { padding: 18px; }
+    .hero-head { display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; background: rgba(15,23,42,.05); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+    h1 { margin: 10px 0 8px; font-size: clamp(26px, 5vw, 44px); line-height: 1.06; letter-spacing: -.04em; }
+    .sub { margin: 0; color: var(--muted); line-height: 1.6; font-size: 14px; max-width: 70ch; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { font: inherit; }
+    .btn, .tab-btn {
+      border: 0; cursor: pointer; border-radius: 999px; font-weight: 800;
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+    }
+    .btn { padding: 11px 16px; background: rgba(15,23,42,.06); color: var(--text); }
+    .btn:hover, .tab-btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 16px 30px rgba(37,99,235,.22); }
+    .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin-top: 16px; }
+    .mini { padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: rgba(255,255,255,.68); }
+    .mini .k { color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .mini .v { margin-top: 7px; font-size: 24px; font-weight: 900; letter-spacing: -.03em; }
+    .tabs-wrap { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .tab-btn { padding: 11px 16px; background: rgba(15,23,42,.05); color: var(--text); border: 1px solid transparent; }
+    .tab-btn.active { color: #fff; background: var(--accent); box-shadow: 0 14px 28px rgba(37,99,235,.22); }
+    .layout { margin-top: 16px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .section { padding: 18px; }
+    .label { font-size: 12px; color: var(--muted); font-weight: 800; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 12px; }
+    .word-box {
+      min-height: 318px; border-radius: 28px; padding: 22px; color: #fff; position: relative; overflow: hidden;
+      display: grid; align-content: space-between; gap: 18px; background: var(--accent);
+    }
+    .word-box::before, .word-box::after {
+      content: ""; position: absolute; border-radius: 999px; background: rgba(255,255,255,.14); pointer-events: none;
+    }
+    .word-box::before { width: 210px; height: 210px; right: -40px; top: -38px; }
+    .word-box::after { width: 150px; height: 150px; left: -30px; bottom: -40px; }
+    .tag { position: relative; z-index: 1; width: fit-content; padding: 8px 12px; border-radius: 999px; font-weight: 800; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.2); }
+    .hanzi { position: relative; z-index: 1; margin: 0; font-size: clamp(56px, 11vw, 110px); line-height: 1.02; letter-spacing: -.05em; word-break: break-word; }
+    .pinyin { position: relative; z-index: 1; font-size: clamp(20px, 3vw, 28px); font-weight: 800; opacity: .98; }
+    .meaning { position: relative; z-index: 1; font-size: clamp(16px, 2.4vw, 22px); line-height: 1.55; max-width: 36ch; opacity: .98; }
+    .meaning.small { font-size: 15px; opacity: .92; }
+    .progress-head { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .progress { height: 12px; border-radius: 999px; background: rgba(15,23,42,.08); overflow: hidden; }
+    .progress > span { display: block; width: 0%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .25s ease; }
+    .typing-area { display: grid; gap: 12px; }
+    .helper { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .input {
+      width: 100%; border: 1.5px solid rgba(15,23,42,.1); border-radius: 22px; padding: 18px 18px; font-size: 18px; outline: none;
+      background: rgba(255,255,255,.94); transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .input:focus { border-color: var(--accent-solid); box-shadow: 0 0 0 5px rgba(37,99,235,.12); }
+    .input.ok { border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.12); color: #166534; }
+    .input.bad { border-color: rgba(220,38,38,.25); background: rgba(220,38,38,.1); color: #991b1b; }
+    .stack { display: grid; gap: 12px; }
+    .card { border: 1px solid var(--line); background: rgba(255,255,255,.72); border-radius: 24px; padding: 16px; }
+    .card-title { margin: 0 0 10px; font-size: 15px; font-weight: 900; }
+    .row { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .value { font-weight: 900; font-size: 22px; }
+    .muted { color: var(--muted); }
+    .list { display: grid; gap: 8px; }
+    .list-item { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: rgba(15,23,42,.04); }
+    .list-item strong { font-size: 15px; }
+    .status { padding: 8px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; }
+    .status.loading { background: rgba(37,99,235,.12); color: #1d4ed8; }
+    .status.ready { background: rgba(22,163,74,.12); color: #15803d; }
+    .status.warn { background: rgba(245,158,11,.14); color: #b45309; }
+    .footer-note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+    @media (max-width: 640px) {
+      body { padding-left: 10px; padding-right: 10px; }
+      .hero, .section { border-radius: 24px; }
+      .word-box { min-height: 286px; padding: 18px; }
+      .hero-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="hero-head">
+        <div>
+          <div class="eyebrow">HSK Typing Tool</div>
+          <h1>Luyện gõ từ vựng HSK 1–6</h1>
+          <p class="sub">Gõ <strong>Pinyin</strong> hoặc <strong>Hán tự</strong>. Đúng sẽ tự sang từ tiếp theo, sai sẽ báo đỏ. Dùng mượt trên điện thoại và máy tính.</p>
+        </div>
+        <div class="hero-actions">
+          <button class="btn primary" id="shuffleBtn">Trộn thứ tự</button>
+          <button class="btn" id="resetBtn">Làm lại cấp hiện tại</button>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="mini"><div class="k">Cấp độ</div><div class="v" id="topLevel">HSK 1</div></div>
+        <div class="mini"><div class="k">Số từ</div><div class="v" id="topCount">0</div></div>
+        <div class="mini"><div class="k">Hoàn thành</div><div class="v" id="topDone">0</div></div>
+        <div class="mini"><div class="k">Đúng liên tiếp</div><div class="v" id="topStreak">0</div></div>
+      </div>
+
+      <div class="tabs-wrap" id="tabs"></div>
+    </section>
+
+    <section class="layout">
+      <section class="section">
+        <div class="label">Từ hiện tại</div>
+        <div class="word-box" id="wordBox">
+          <div>
+            <div class="tag" id="wordTag">HSK 1</div>
+          </div>
+          <div>
+            <h2 class="hanzi" id="hanzi">载入…</h2>
+            <div class="pinyin" id="pinyin">Đang chuẩn bị dữ liệu</div>
+            <div class="meaning" id="meaning">Vui lòng đợi trong giây lát.</div>
+          </div>
+        </div>
+
+        <div style="margin-top:16px">
+          <div class="progress-head">
+            <span>Tiến độ cấp hiện tại</span>
+            <span id="progressText">0 / 0</span>
+          </div>
+          <div class="progress"><span id="progressBar"></span></div>
+        </div>
+      </section>
+
+      <section class="section stack">
+        <div class="card typing-area">
+          <div class="label" style="margin-bottom:0">Luyện gõ</div>
+          <div class="helper">Bạn có thể gõ đúng <strong>Pinyin không dấu</strong>, <strong>Pinyin có dấu</strong> hoặc <strong>Hán tự</strong>.</div>
+          <input id="typingInput" class="input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Nhập Pinyin hoặc Hán tự…" />
+          <div class="row">
+            <span class="status loading" id="statusBadge">Đang tải dữ liệu…</span>
+            <button class="btn" id="skipBtn">Bỏ qua từ này</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Thống kê phiên học</h3>
+          <div class="list">
+            <div class="list-item"><span class="muted">Số từ đã hoàn thành</span><strong id="doneCount">0</strong></div>
+            <div class="list-item"><span class="muted">Số lần gõ đúng</span><strong id="correctCount">0</strong></div>
+            <div class="list-item"><span class="muted">Số lần gõ sai</span><strong id="wrongCount">0</strong></div>
+            <div class="list-item"><span class="muted">Độ chính xác</span><strong id="accuracy">0%</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Tổng quan 6 cấp độ</h3>
+          <div class="list" id="overviewList"></div>
+        </div>
+
+        <div class="footer-note" id="footerNote">Dữ liệu đang được nạp và lưu bộ nhớ cục bộ để lần sau mở nhanh hơn.</div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const LEVEL_META = {
+      1: { label: 'HSK 1', color: ['#2563eb', '#4f46e5'], count: 150 },
+      2: { label: 'HSK 2', color: ['#0f766e', '#14b8a6'], count: 300 },
+      3: { label: 'HSK 3', color: ['#0891b2', '#2563eb'], count: 600 },
+      4: { label: 'HSK 4', color: ['#9333ea', '#6366f1'], count: 1200 },
+      5: { label: 'HSK 5', color: ['#ea580c', '#f59e0b'], count: 2500 },
+      6: { label: 'HSK 6', color: ['#dc2626', '#be123c'], count: 5000 }
+    };
+
+    const DATA_URLS = {
+      1: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/1.min.json',
+      2: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/2.min.json',
+      3: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/3.min.json',
+      4: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/4.min.json',
+      5: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/5.min.json',
+      6: 'https://cdn.jsdelivr.net/gh/drkameleon/complete-hsk-vocabulary@main/wordlists/inclusive/old/6.min.json'
+    };
+
+    const app = {
+      activeLevel: 1,
+      datasets: {},
+      readyLevels: new Set(),
+      order: {},
+      indexes: {},
+      session: { correct: 0, wrong: 0, done: 0, streak: 0 },
+      loading: true
+    };
+
+    const el = {
+      tabs: document.getElementById('tabs'),
+      topLevel: document.getElementById('topLevel'),
+      topCount: document.getElementById('topCount'),
+      topDone: document.getElementById('topDone'),
+      topStreak: document.getElementById('topStreak'),
+      wordBox: document.getElementById('wordBox'),
+      wordTag: document.getElementById('wordTag'),
+      hanzi: document.getElementById('hanzi'),
+      pinyin: document.getElementById('pinyin'),
+      meaning: document.getElementById('meaning'),
+      progressText: document.getElementById('progressText'),
+      progressBar: document.getElementById('progressBar'),
+      typingInput: document.getElementById('typingInput'),
+      statusBadge: document.getElementById('statusBadge'),
+      doneCount: document.getElementById('doneCount'),
+      correctCount: document.getElementById('correctCount'),
+      wrongCount: document.getElementById('wrongCount'),
+      accuracy: document.getElementById('accuracy'),
+      overviewList: document.getElementById('overviewList'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      skipBtn: document.getElementById('skipBtn'),
+      footerNote: document.getElementById('footerNote')
+    };
+
+    function setAccent(level) {
+      const [c1, c2] = LEVEL_META[level].color;
+      document.documentElement.style.setProperty('--accent', `linear-gradient(135deg, ${c1} 0%, ${c2} 100%)`);
+      document.documentElement.style.setProperty('--accent-solid', c1);
+    }
+
+    function normalizeSpaces(str) {
+      return String(str || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function removePinyinToneMarks(input) {
+      const map = {
+        'ā':'a','á':'a','ǎ':'a','à':'a','ē':'e','é':'e','ě':'e','è':'e','ī':'i','í':'i','ǐ':'i','ì':'i',
+        'ō':'o','ó':'o','ǒ':'o','ò':'o','ū':'u','ú':'u','ǔ':'u','ù':'u','ǖ':'v','ǘ':'v','ǚ':'v','ǜ':'v',
+        'ü':'v','ń':'n','ň':'n','ǹ':'n','ḿ':'m'
+      };
+      return String(input || '').split('').map(ch => map[ch] || ch).join('');
+    }
+
+    function normalizeTyping(str) {
+      return normalizeSpaces(removePinyinToneMarks(String(str || '').toLowerCase()))
+        .replace(/[’'`]/g, '')
+        .replace(/u:/g, 'v')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function firstForm(item) {
+      return (item && item.f && item.f[0]) ? item.f[0] : { i: { y: '' }, m: [] };
+    }
+
+    function titleCaseVi(str) {
+      return str.replace(/\s+/g, ' ').trim().replace(/(^|\s)(\S)/g, (m, s, c) => s + c.toUpperCase());
+    }
+
+    function toVietnameseGloss(meaning) {
+      let s = ' ' + String(meaning || '').toLowerCase().trim() + ' ';
+
+      const phraseMap = [
+        ['to make a telephone call', 'gọi điện thoại'],
+        ['to sing a song', 'hát'],
+        ['capital of the people\'s republic of china', 'Bắc Kinh'],
+        ['capital city', 'thủ đô'],
+        ['people\'s republic of china', 'Cộng hòa Nhân dân Trung Hoa'],
+        ['you\'re welcome', 'không có gì'],
+        ['don\'t mention it', 'không có gì'],
+        ['i\'m sorry', 'xin lỗi'],
+        ['excuse me', 'xin lỗi'],
+        ['i beg your pardon', 'xin lỗi'],
+        ['on time', 'đúng giờ'],
+        ['before deadline', 'đúng hạn'],
+        ['on schedule', 'đúng lịch'],
+        ['according to', 'theo'],
+        ['in accordance with', 'phù hợp với'],
+        ['in the light of', 'theo'],
+        ['on the basis of', 'dựa trên'],
+        ['to help', 'giúp đỡ'],
+        ['to assist', 'hỗ trợ'],
+        ['assistance', 'sự giúp đỡ'],
+        ['aid', 'sự hỗ trợ'],
+        ['romance', 'tình yêu'],
+        ['love (romantic)', 'tình yêu nam nữ'],
+        ['safe; secure', 'an toàn'],
+        ['safety; security', 'sự an toàn'],
+        ['quiet', 'yên tĩnh'],
+        ['peaceful', 'yên bình'],
+        ['calm', 'bình tĩnh'],
+        ['cheap', 'rẻ'],
+        ['inexpensive', 'không đắt'],
+        ['convenient', 'thuận tiện'],
+        ['to arrange', 'sắp xếp'],
+        ['to plan', 'lên kế hoạch'],
+        ['to set up', 'sắp đặt'],
+        ['arrangements', 'sự sắp xếp'],
+        ['plans', 'kế hoạch'],
+        ['to love', 'yêu'],
+        ['to be fond of', 'thích'],
+        ['to like', 'thích'],
+        ['affection', 'tình cảm'],
+        ['interest', 'sở thích'],
+        ['hobby', 'sở thích'],
+        ['to eat', 'ăn'],
+        ['to consume', 'dùng'],
+        ['to read', 'đọc'],
+        ['to read aloud', 'đọc thành tiếng'],
+        ['to study', 'học'],
+        ['television', 'tivi'],
+        ['tv', 'tivi'],
+        ['movie', 'phim'],
+        ['film', 'phim'],
+        ['computer', 'máy tính'],
+        ['taxi', 'taxi'],
+        ['cup', 'cốc'],
+        ['glass', 'ly'],
+        ['tea plant', 'cây trà'],
+        ['tea', 'trà'],
+        ['father', 'bố'],
+        ['dad', 'ba'],
+        ['mother', 'mẹ'],
+        ['older brother', 'anh trai'],
+        ['older sister', 'chị gái'],
+        ['younger brother', 'em trai'],
+        ['younger sister', 'em gái'],
+        ['friend', 'bạn bè'],
+        ['school', 'trường học'],
+        ['student', 'học sinh'],
+        ['teacher', 'giáo viên'],
+        ['doctor', 'bác sĩ'],
+        ['hospital', 'bệnh viện'],
+        ['water', 'nước'],
+        ['rice', 'cơm'],
+        ['noodle', 'mì'],
+        ['book', 'sách'],
+        ['money', 'tiền'],
+        ['yesterday', 'hôm qua'],
+        ['today', 'hôm nay'],
+        ['tomorrow', 'ngày mai'],
+        ['morning', 'buổi sáng'],
+        ['afternoon', 'buổi chiều'],
+        ['evening', 'buổi tối'],
+        ['year', 'năm'],
+        ['month', 'tháng'],
+        ['day', 'ngày'],
+        ['week', 'tuần'],
+        ['time', 'thời gian'],
+        ['question', 'câu hỏi'],
+        ['problem', 'vấn đề'],
+        ['work', 'làm việc'],
+        ['job', 'công việc'],
+        ['company', 'công ty'],
+        ['meeting', 'cuộc họp'],
+        ['airport', 'sân bay'],
+        ['train station', 'ga tàu'],
+        ['hotel', 'khách sạn'],
+        ['restaurant', 'nhà hàng'],
+        ['shop', 'cửa hàng'],
+        ['market', 'chợ'],
+        ['road', 'đường'],
+        ['car', 'xe ô tô'],
+        ['bus', 'xe buýt'],
+        ['boat', 'thuyền'],
+        ['ship', 'tàu'],
+        ['airplane', 'máy bay'],
+        ['phone', 'điện thoại'],
+        ['mobile phone', 'điện thoại di động'],
+        ['newspaper', 'báo'],
+        ['newsprint', 'giấy in báo'],
+        ['and', 'và'],
+        ['or', 'hoặc'],
+      ];
+
+      phraseMap.forEach(([en, vi]) => {
+        s = s.replaceAll(en, vi);
+      });
+
+      const wordMap = {
+        person:'người', people:'mọi người', thing:'đồ vật', things:'đồ vật', stuff:'đồ đạc', child:'đứa trẻ', children:'trẻ em',
+        man:'đàn ông', woman:'phụ nữ', women:'phụ nữ', boy:'con trai', girl:'con gái', family:'gia đình', home:'nhà', house:'ngôi nhà',
+        room:'phòng', door:'cửa', table:'bàn', chair:'ghế', clothes:'quần áo', clothing:'quần áo', shoe:'giày', food:'đồ ăn', vegetable:'rau',
+        dish:'món ăn', fruit:'trái cây', tea:'trà', coffee:'cà phê', beer:'bia', wine:'rượu', milk:'sữa', egg:'trứng', fish:'cá', meat:'thịt',
+        dog:'chó', cat:'mèo', money:'tiền', ticket:'vé', letter:'thư', word:'từ', words:'từ vựng', language:'ngôn ngữ', chinese:'tiếng Trung',
+        english:'tiếng Anh', country:'đất nước', city:'thành phố', place:'nơi', point:'điểm', line:'dòng', face:'khuôn mặt', hand:'tay', eye:'mắt',
+        mouth:'miệng', nose:'mũi', body:'cơ thể', heart:'trái tim', love:'tình yêu', number:'số', hundred:'trăm', thousand:'nghìn', ten:'mười',
+        one:'một', two:'hai', three:'ba', four:'bốn', five:'năm', six:'sáu', seven:'bảy', eight:'tám', nine:'chín', zero:'số không',
+        white:'màu trắng', black:'màu đen', red:'màu đỏ', green:'màu xanh lá', blue:'màu xanh dương', yellow:'màu vàng', big:'to', small:'nhỏ',
+        long:'dài', short:'ngắn', high:'cao', low:'thấp', hot:'nóng', cold:'lạnh', busy:'bận', free:'rảnh', slow:'chậm', fast:'nhanh', old:'cũ/già',
+        new:'mới', good:'tốt', bad:'xấu', easy:'dễ', difficult:'khó', same:'giống nhau', different:'khác', important:'quan trọng', possible:'có thể',
+        first:'thứ nhất', second:'thứ hai', next:'tiếp theo', here:'ở đây', there:'ở đó', where:'ở đâu', how:'thế nào', why:'tại sao', what:'cái gì',
+        who:'ai', when:'khi nào', all:'tất cả', both:'cả hai', already:'đã', always:'luôn luôn', often:'thường xuyên', sometimes:'thỉnh thoảng', never:'không bao giờ',
+        very:'rất', more:'hơn', less:'ít hơn', again:'lại', together:'cùng nhau', inside:'bên trong', outside:'bên ngoài', above:'phía trên', below:'phía dưới',
+        before:'trước', after:'sau', because:'bởi vì', with:'với', without:'không có', from:'từ', into:'vào', out:'ra', about:'về', for:'cho',
+        of:'của', yes:'đúng', no:'không', not:'không', please:'xin vui lòng', thank:'cảm ơn', sorry:'xin lỗi', welcome:'chào mừng',
+        go:'đi', come:'đến', see:'nhìn', look:'nhìn', watch:'xem', speak:'nói', say:'nói', tell:'nói cho biết', listen:'nghe', hear:'nghe thấy',
+        ask:'hỏi', answer:'trả lời', know:'biết', think:'nghĩ', want:'muốn', need:'cần', can:'có thể', must:'phải', give:'đưa', take:'lấy', buy:'mua', sell:'bán',
+        use:'sử dụng', wear:'mặc', open:'mở', close:'đóng', sit:'ngồi', stand:'đứng', walk:'đi bộ', run:'chạy', sleep:'ngủ', wake:'thức dậy', start:'bắt đầu', finish:'hoàn thành',
+        help:'giúp', eat:'ăn', drink:'uống', study:'học', read:'đọc', write:'viết', listen:'nghe', play:'chơi', sing:'hát', dance:'nhảy múa', laugh:'cười', cry:'khóc',
+        wait:'đợi', return:'trở về', arrive:'đến nơi', leave:'rời đi', move:'di chuyển', carry:'mang', hold:'cầm', choose:'chọn', change:'thay đổi', compare:'so sánh', explain:'giải thích',
+        clear:'rõ ràng', pure:'thuần khiết', blank:'trống', free:'miễn phí/rảnh', secure:'an toàn', peaceful:'yên bình', calm:'bình tĩnh', quiet:'yên tĩnh',
+        schedule:'lịch trình', deadline:'hạn chót', basis:'cơ sở', accordance:'sự phù hợp'
+      };
+
+      const tokens = s.split(/([\s,;()\-\/]+)/).map(token => {
+        const clean = token.trim();
+        if (!clean || /[\s,;()\-\/]+/.test(token)) return token;
+        return wordMap[clean] || clean;
+      });
+
+      s = tokens.join('')
+        .replace(/\s+/g, ' ')
+        .replace(/ ;/g, ';')
+        .replace(/ ,/g, ',')
+        .replace(/ \)/g, ')')
+        .replace(/\( /g, '(')
+        .trim();
+
+      s = s.replace(/^to\s+/,'').replace(/^sự\s+to\s+/,'sự ');
+      if (!s) s = 'Chưa có nghĩa';
+      s = s.charAt(0).toUpperCase() + s.slice(1);
+      return s;
+    }
+
+    function chooseMeaning(item) {
+      const meanings = (firstForm(item).m || []).filter(Boolean);
+      const preferred = meanings.find(m => !/variant of|surname|abbr\./i.test(m)) || meanings[0] || '';
+      return toVietnameseGloss(preferred);
+    }
+
+    function simplifyItem(item) {
+      const form = firstForm(item);
+      return {
+        hanzi: item.s,
+        traditional: form.t || item.s,
+        pinyin: normalizeSpaces(form?.i?.y || ''),
+        pinyinNoTone: normalizeTyping(form?.i?.y || ''),
+        meaning: chooseMeaning(item),
+        rawMeaning: (form.m || []).join('; ')
+      };
+    }
+
+    function saveProgress() {
+      const progress = {};
+      Object.keys(app.indexes).forEach(level => progress[level] = app.indexes[level] || 0);
+      localStorage.setItem('hsk_typing_progress_v2', JSON.stringify(progress));
+      localStorage.setItem('hsk_typing_session_v2', JSON.stringify(app.session));
+    }
+
+    function loadProgress() {
+      try {
+        const p = JSON.parse(localStorage.getItem('hsk_typing_progress_v2') || '{}');
+        const s = JSON.parse(localStorage.getItem('hsk_typing_session_v2') || '{}');
+        Object.keys(LEVEL_META).forEach(level => app.indexes[level] = Number(p[level] || 0));
+        app.session.correct = Number(s.correct || 0);
+        app.session.wrong = Number(s.wrong || 0);
+        app.session.done = Number(s.done || 0);
+        app.session.streak = Number(s.streak || 0);
+      } catch (e) {
+        Object.keys(LEVEL_META).forEach(level => app.indexes[level] = 0);
+      }
+    }
+
+    function createTabs() {
+      el.tabs.innerHTML = '';
+      Object.entries(LEVEL_META).forEach(([level, meta]) => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (Number(level) === app.activeLevel ? ' active' : '');
+        btn.textContent = meta.label;
+        btn.addEventListener('click', () => {
+          app.activeLevel = Number(level);
+          setAccent(app.activeLevel);
+          renderTabs();
+          renderCurrent();
+          el.typingInput.focus();
+        });
+        el.tabs.appendChild(btn);
+      });
+    }
+
+    function renderTabs() {
+      [...el.tabs.children].forEach((btn, i) => {
+        btn.classList.toggle('active', i + 1 === app.activeLevel);
+      });
+    }
+
+    function buildOverview() {
+      el.overviewList.innerHTML = '';
+      Object.entries(LEVEL_META).forEach(([level, meta]) => {
+        const total = app.datasets[level]?.length || 0;
+        const idx = Math.min(app.indexes[level] || 0, total);
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        div.innerHTML = `<span><strong>${meta.label}</strong><br><span class="muted">${total ? idx + ' / ' + total : 'Đang tải…'}</span></span><strong>${total ? Math.round((idx / total) * 100) : 0}%</strong>`;
+        el.overviewList.appendChild(div);
+      });
+    }
+
+    function getLevelData(level) {
+      return app.datasets[level] || [];
+    }
+
+    function getCurrentItem() {
+      const level = app.activeLevel;
+      const list = getLevelData(level);
+      if (!list.length) return null;
+      const idx = Math.min(app.indexes[level] || 0, list.length - 1);
+      return list[idx];
+    }
+
+    function updateTopStats() {
+      const level = app.activeLevel;
+      const total = getLevelData(level).length;
+      const done = Math.min(app.indexes[level] || 0, total);
+      el.topLevel.textContent = LEVEL_META[level].label;
+      el.topCount.textContent = total || 0;
+      el.topDone.textContent = done;
+      el.topStreak.textContent = app.session.streak;
+      el.doneCount.textContent = app.session.done;
+      el.correctCount.textContent = app.session.correct;
+      el.wrongCount.textContent = app.session.wrong;
+      const totalAttempts = app.session.correct + app.session.wrong;
+      el.accuracy.textContent = totalAttempts ? Math.round((app.session.correct / totalAttempts) * 100) + '%' : '0%';
+    }
+
+    function setStatus(text, type = 'loading') {
+      el.statusBadge.className = `status ${type}`;
+      el.statusBadge.textContent = text;
+    }
+
+    function renderCurrent() {
+      const level = app.activeLevel;
+      const total = getLevelData(level).length;
+      const done = Math.min(app.indexes[level] || 0, total);
+      const item = getCurrentItem();
+      setAccent(level);
+      el.wordTag.textContent = LEVEL_META[level].label;
+      if (!total) {
+        el.hanzi.textContent = '载入中';
+        el.pinyin.textContent = 'Đang tải dữ liệu';
+        el.meaning.textContent = 'Vui lòng đợi một chút…';
+        el.progressText.textContent = '0 / 0';
+        el.progressBar.style.width = '0%';
+        setStatus('Đang tải dữ liệu…', 'loading');
+        updateTopStats();
+        buildOverview();
+        return;
+      }
+      if (!item) {
+        el.hanzi.textContent = 'Hoàn thành';
+        el.pinyin.textContent = 'Bạn đã xong cấp này';
+        el.meaning.textContent = 'Bấm “Làm lại cấp hiện tại” hoặc chuyển sang tab khác để tiếp tục.';
+        el.progressText.textContent = `${total} / ${total}`;
+        el.progressBar.style.width = '100%';
+        setStatus('Đã hoàn thành cấp này', 'ready');
+        updateTopStats();
+        buildOverview();
+        return;
+      }
+      el.hanzi.textContent = item.hanzi;
+      el.pinyin.textContent = item.pinyin;
+      el.meaning.textContent = item.meaning;
+      el.meaning.className = 'meaning' + (item.meaning.length > 85 ? ' small' : '');
+      el.progressText.textContent = `${done} / ${total}`;
+      el.progressBar.style.width = `${Math.round((done / total) * 100)}%`;
+      setStatus(`Sẵn sàng · ${LEVEL_META[level].label}`, 'ready');
+      updateTopStats();
+      buildOverview();
+      el.typingInput.value = '';
+      el.typingInput.classList.remove('ok', 'bad');
+    }
+
+    function advanceWord() {
+      const level = app.activeLevel;
+      const total = getLevelData(level).length;
+      app.indexes[level] = Math.min((app.indexes[level] || 0) + 1, total);
+      app.session.done += 1;
+      saveProgress();
+      renderCurrent();
+    }
+
+    function checkAnswer() {
+      const item = getCurrentItem();
+      if (!item) return;
+      const value = el.typingInput.value.trim();
+      if (!value) {
+        el.typingInput.classList.remove('ok', 'bad');
+        return;
+      }
+      const normalizedInput = normalizeTyping(value);
+      const hanziInput = normalizeSpaces(value);
+      const ok = normalizedInput === item.pinyinNoTone || hanziInput === item.hanzi || hanziInput === item.traditional;
+
+      if (ok) {
+        el.typingInput.classList.remove('bad');
+        el.typingInput.classList.add('ok');
+        app.session.correct += 1;
+        app.session.streak += 1;
+        saveProgress();
+        setTimeout(() => {
+          advanceWord();
+          el.typingInput.focus();
+        }, 170);
+      } else {
+        el.typingInput.classList.remove('ok');
+        el.typingInput.classList.add('bad');
+        app.session.wrong += 1;
+        app.session.streak = 0;
+        saveProgress();
+        updateTopStats();
+      }
+    }
+
+    function shuffleCurrentLevel() {
+      const list = getLevelData(app.activeLevel);
+      if (!list.length) return;
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      app.indexes[app.activeLevel] = 0;
+      saveProgress();
+      renderCurrent();
+    }
+
+    function resetCurrentLevel() {
+      app.indexes[app.activeLevel] = 0;
+      saveProgress();
+      renderCurrent();
+      el.typingInput.focus();
+    }
+
+    async function fetchLevel(level) {
+      const cacheKey = `hsk_typing_dataset_v3_${level}`;
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          app.datasets[level] = JSON.parse(cached);
+          app.readyLevels.add(level);
+          return;
+        }
+      } catch (_) {}
+
+      const res = await fetch(DATA_URLS[level], { cache: 'force-cache' });
+      if (!res.ok) throw new Error(`Không tải được HSK ${level}`);
+      const raw = await res.json();
+      const simplified = raw.map(simplifyItem);
+      app.datasets[level] = simplified;
+      app.readyLevels.add(level);
+      try { localStorage.setItem(cacheKey, JSON.stringify(simplified)); } catch (_) {}
+    }
+
+    async function loadAllLevels() {
+      setStatus('Đang tải dữ liệu HSK 1–6…', 'loading');
+      el.footerNote.textContent = 'Lần mở đầu sẽ tải dữ liệu từ nguồn công khai và lưu vào máy để lần sau mở nhanh hơn.';
+      const levels = [1,2,3,4,5,6];
+      for (const level of levels) {
+        try {
+          await fetchLevel(level);
+          if (level === app.activeLevel) renderCurrent();
+          buildOverview();
+        } catch (err) {
+          console.error(err);
+          setStatus(`Lỗi tải HSK ${level}`, 'warn');
+        }
+      }
+      app.loading = false;
+      renderCurrent();
+      el.footerNote.textContent = 'Dữ liệu đã sẵn sàng. Bạn có thể học lần lượt theo tab hoặc trộn thứ tự từng cấp độ.';
+    }
+
+    function bindEvents() {
+      el.typingInput.addEventListener('input', checkAnswer);
+      el.shuffleBtn.addEventListener('click', shuffleCurrentLevel);
+      el.resetBtn.addEventListener('click', resetCurrentLevel);
+      el.skipBtn.addEventListener('click', () => {
+        app.session.streak = 0;
+        renderCurrent();
+        advanceWord();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement !== el.typingInput) {
+          e.preventDefault();
+          el.typingInput.focus();
+        }
+      });
+    }
+
+    function init() {
+      loadProgress();
+      setAccent(app.activeLevel);
+      createTabs();
+      renderCurrent();
+      buildOverview();
+      bindEvents();
+      loadAllLevels();
+    }
+
+    init();
+  </script>
+</body>
+</html>
